@@ -1,4 +1,14 @@
-const rawBase = import.meta.env.VITE_API_BASE as string | undefined;
+declare global {
+  interface Window {
+    __URBAN_DATA_CONFIG__?: { apiBase?: string };
+  }
+}
+
+// Prefer the published configuration over an older Actions build secret.
+const runtimeBase = import.meta.env.PROD
+  ? window.__URBAN_DATA_CONFIG__?.apiBase
+  : undefined;
+const rawBase = runtimeBase ?? (import.meta.env.VITE_API_BASE as string | undefined);
 
 /**
  * API base URL for production (e.g. https://api.example.com).
