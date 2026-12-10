@@ -4,6 +4,10 @@ import { Search, ChevronDown, ChevronRight, Filter } from 'lucide-react';
 interface SidebarProps {
   searchTerm: string;
   onSearchChange: (term: string) => void;
+  onSearchSubmit: () => void;
+  includeMulti: boolean;
+  onIncludeMultiChange: (value: boolean) => void;
+  facetTotals: Record<string, number>;
   
   selectedCategory: string | null;
   onSelectCategory: (cat: string | null) => void;
@@ -25,7 +29,7 @@ interface SidebarProps {
 
 export const Sidebar: React.FC<SidebarProps> = ({ 
   searchTerm, 
-  onSearchChange,
+  onSearchChange, onSearchSubmit, includeMulti, onIncludeMultiChange, facetTotals,
   
   selectedCategory,
   onSelectCategory,
@@ -63,6 +67,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
     onClick: () => void
   ) => (
     <button
+      key={label}
       onClick={onClick}
       className={`flex items-center justify-between w-full text-left text-sm py-1.5 px-2 rounded-sm transition-colors ${
         isSelected 
@@ -88,11 +93,14 @@ export const Sidebar: React.FC<SidebarProps> = ({
               type="text"
               value={searchTerm}
               onChange={(e) => onSearchChange(e.target.value)}
+              onKeyDown={e => { if (e.key === 'Enter') onSearchSubmit(); }}
+              maxLength={2000}
               placeholder="Please tell me your demand"
               className="w-full pl-3 pr-4 py-2 bg-white border border-gray-300 rounded text-sm focus:outline-none focus:ring-2 focus:ring-blue-600 focus:border-transparent"
             />
         </div>
-        <button 
+        <button
+            onClick={onSearchSubmit}
             className="mt-3 w-full bg-blue-600 hover:bg-blue-700 text-white font-semibold py-2 px-4 rounded transition-colors text-sm shadow-sm"
         >
             Search
@@ -100,6 +108,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
       </div>
 
       <div className="flex-1 overflow-y-auto p-5 space-y-6 custom-scrollbar">
+        <p className="text-xs text-gray-500">Counts show available datasets with your other filters applied.</p>
         
         {/* Filter by Category */}
         <section>
@@ -113,9 +122,9 @@ export const Sidebar: React.FC<SidebarProps> = ({
             
             {expandedSections.category && (
                 <div className="space-y-1 pl-1">
-                    {renderFilterItem('All Categories', Object.values(categoryCounts).reduce((a,b)=>a+b, 0), selectedCategory === null, () => onSelectCategory(null))}
+                    {renderFilterItem('All Categories', (facetTotals.category || 0), selectedCategory === null, () => onSelectCategory(null))}
                     {Object.entries(categoryCounts).map(([cat, count]) => (
-                        renderFilterItem(cat, count, selectedCategory === cat, () => onSelectCategory(cat === selectedCategory ? null : cat))
+                        renderFilterItem(cat === 'null' ? 'Uncategorized' : cat, count, selectedCategory === cat, () => onSelectCategory(cat === selectedCategory ? null : cat))
                     ))}
                 </div>
             )}
@@ -138,10 +147,10 @@ export const Sidebar: React.FC<SidebarProps> = ({
                     )}
                      {/* Always show 'All' option if filters are active or just generally useful */}
                     {Object.keys(subCategoryCounts).length > 0 && 
-                        renderFilterItem('All Sub Categories', Object.values(subCategoryCounts).reduce((a,b)=>a+b,0), selectedSubCategory === null, () => onSelectSubCategory(null))
+                        renderFilterItem('All Sub Categories', (facetTotals.sub_category || 0), selectedSubCategory === null, () => onSelectSubCategory(null))
                     }
                     {Object.entries(subCategoryCounts).map(([sub, count]) => (
-                        renderFilterItem(sub, count, selectedSubCategory === sub, () => onSelectSubCategory(sub === selectedSubCategory ? null : sub))
+                        renderFilterItem(sub === 'null' ? 'Unspecified' : sub, count, selectedSubCategory === sub, () => onSelectSubCategory(sub === selectedSubCategory ? null : sub))
                     ))}
                 </div>
             )}
@@ -159,7 +168,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
             
             {expandedSections.yearBucket && (
                 <div className="space-y-1 pl-1">
-                     {renderFilterItem('All Years', Object.values(yearBucketCounts).reduce((a,b)=>a+b, 0), selectedYearBucket === null, () => onSelectYearBucket(null))}
+                     {renderFilterItem('All Years', (facetTotals.year_bucket || 0), selectedYearBucket === null, () => onSelectYearBucket(null))}
                     {Object.entries(yearBucketCounts)
                       .sort(([a],[b]) => b.localeCompare(a)) // rough: "2020s" before "2010s"
                       .map(([yb, count]) => (
@@ -181,7 +190,11 @@ export const Sidebar: React.FC<SidebarProps> = ({
             
             {expandedSections.country && (
                 <div className="space-y-1 pl-1">
-                     {renderFilterItem('All Countries', Object.values(countryCounts).reduce((a,b)=>a+b, 0), selectedCountry === null, () => onSelectCountry(null))}
+                     <label className="flex items-start gap-2 px-2 pb-3 text-sm text-gray-600">
+                       <input type="checkbox" checked={includeMulti} onChange={e => onIncludeMultiChange(e.target.checked)} className="mt-1" />
+                       <span>Include cross-country datasets<span className="block text-xs text-gray-400">Includes datasets explicitly naming the selected country. Global datasets remain separate.</span></span>
+                     </label>
+                     {renderFilterItem('All Countries', (facetTotals.country || 0), selectedCountry === null, () => onSelectCountry(null))}
                     {Object.entries(countryCounts)
                       .sort(([a],[b]) => {
                         const pin = (x: string) => (x === 'Global' ? 0 : x === 'Multi' ? 1 : x === 'Unknown' ? 2 : 3);

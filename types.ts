@@ -10,6 +10,7 @@ export interface Dataset {
   year_start?: number | null;
   year_end?: number | null;
   year_bucket?: string; // e.g., "2010s", "2020s", "Unknown"
+  countries?: string[]; // Explicit country members for cross-country coverage
   country?: string; // e.g., "China", "Global", "Multi", "Unknown"
   
   // Additional Metadata
